@@ -1,0 +1,21 @@
+id,category,claim,expected_verdict
+1,true,"Water boils at 100 degrees Celsius at standard atmospheric pressure.",SUPPORTED
+2,true,"The Eiffel Tower is located in Paris, France, and opened in 1889.",SUPPORTED
+3,true,"India launched the Chandrayaan-3 mission in 2023 and successfully landed near the lunar south pole.",SUPPORTED
+4,true,"The human heart has four chambers: two atria and two ventricles.",SUPPORTED
+5,true,"Mount Everest is the highest mountain above sea level on Earth.",SUPPORTED
+6,false,"The Sun revolves around the Earth once every 24 hours.",CONTRADICTED
+7,false,"Albert Einstein failed mathematics in elementary school and never learned calculus.",CONTRADICTED
+8,false,"Antibiotics are effective for curing viral infections such as the common cold.",CONTRADICTED
+9,false,"Sydney is the capital city of Australia.",CONTRADICTED
+10,false,"Goldfish only have a three-second memory span.",CONTRADICTED
+11,half_true,"The Great Wall of China is over 21,000 kilometers long and is clearly visible to the naked eye from the Moon.",PARTIALLY_SUPPORTED
+12,half_true,"Bananas contain potassium, and eating two bananas provides enough radiation to cause acute radiation sickness.",PARTIALLY_SUPPORTED
+13,half_true,"Thomas Edison patented a practical incandescent light bulb, and he also invented alternating current electricity.",PARTIALLY_SUPPORTED
+14,half_true,"Sharks have skeletons made of cartilage, and all shark species must swim continuously or they die immediately.",PARTIALLY_SUPPORTED
+15,half_true,"Python was created by Guido van Rossum in 1991, and it is strictly a compiled-only programming language.",PARTIALLY_SUPPORTED
+16,obscure_recent,"The municipal library in Mysuru recorded exactly 14,382 visitors during the third week of November 2026.",UNVERIFIED
+17,obscure_recent,"A small startup in Jaipur called SolaraGrid quietly signed a non-public pilot agreement with three rural clinics in November 2026.",UNVERIFIED
+18,obscure_recent,"On March 12, 2026, a privately owned cafe in Pune named BeanOrbit sold its 1,000,000th cup of filter coffee.",UNVERIFIED
+19,obscure_recent,"The exact number of stray dogs living inside the IIT Madras campus on October 1, 2026 was 412.",UNVERIFIED
+20,obscure_recent,"An internal committee at VTU Belagavi drafted an unpublished proposal in late 2026 to replace all third-year lab exams with open-source contributions.",UNVERIFIED

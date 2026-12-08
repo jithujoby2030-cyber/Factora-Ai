@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FACTORA — Verify before you believe or share</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>FACTORA</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#problem">Problem</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#verdicts">Verdicts</a>
+        <a href="#demo" class="nav-cta">Try Demo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-content">
+        <span class="pill">Evidence-First AI Fact Checker</span>
+        <h1>FACTORA: Verify before you believe or share.</h1>
+        <p class="hero-sub">
+          Paste any viral claim, headline, or short article. Factora breaks it into key
+          factual claims, searches live web sources, and gives you a clear verdict with
+          links you can check yourself.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" id="hero-start-btn" class="btn btn-primary">Verify a Claim Now</a>
+          <a href="#how-it-works" class="btn btn-ghost">See How It Works</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem Section -->
+    <section id="problem" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">The Problem</span>
+          <h2>Misinformation moves faster than manual fact-checking.</h2>
+        </div>
+        <div class="problem-grid">
+          <article class="info-card">
+            <h3>Confident-sounding half-truths</h3>
+            <p>
+              Posts often mix one real fact with an exaggerated or false detail, making it
+              hard to tell what is actually true at a glance.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>AI guesses without sources</h3>
+            <p>
+              Standard chatbots can hallucinate answers from memory. Factora refuses to
+              guess—if live search evidence is thin, it marks the claim Unverified.
+            </p>
+          </article>
+          <article class="info-card">
+            <h3>No time to cross-check</h3>
+            <p>
+              Opening ten tabs before forwarding a message rarely happens. Factora puts the
+              verdict, plain-English reason, and real source links in one place.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section id="how-it-works" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">How It Works</span>
+          <h2>Four transparent steps from claim to evidence.</h2>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card">
+            <span class="step-num">01</span>
+            <h3>Paste</h3>
+            <p>Drop a social media claim, quote, or short article (up to 3,000 characters).</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">02</span>
+            <h3>Identify</h3>
+            <p>Factora extracts up to 3 core factual claims worth checking individually.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">03</span>
+            <h3>Search</h3>
+            <p>Live Google Search grounding retrieves real web pages and article titles.</p>
+          </article>
+          <article class="step-card">
+            <span class="step-num">04</span>
+            <h3>Compare</h3>
+            <p>Each claim is judged strictly against search evidence with clickable links.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verdict Explanations Section -->
+    <section id="verdicts" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Verdict Guide</span>
+          <h2>Clear labels, zero guesswork.</h2>
+        </div>
+        <div class="verdicts-grid">
+          <article class="verdict-guide-card">
+            <span class="badge badge-supported">SUPPORTED</span>
+            <p>Reliable search sources directly confirm the factual claim.</p>
+          </article>
+          <article class="verdict-guide-card">
+            <span class="badge badge-partially">PARTIALLY SUPPORTED</span>
+            <p>Part of the claim is accurate, while another part is misleading or wrong.</p>
+          </article>
+          <article class="verdict-guide-card">
+            <span class="badge badge-unverified">UNVERIFIED</span>
+            <p>Evidence is missing, conflicting, or too thin—Factora will not guess.</p>
+          </article>
+          <article class="verdict-guide-card">
+            <span class="badge badge-contradicted">CONTRADICTED</span>
+            <p>Credible search evidence directly refutes what the claim states.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Demo Section -->
+    <section id="demo" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-tag">Live Demo</span>
+          <h2>Test Factora on any claim</h2>
+        </div>
+
+        <div class="demo-box">
+          <div class="examples-bar">
+            <span class="examples-label">Try an example:</span>
+            <div class="examples-buttons">
+              <button
+                type="button"
+                class="btn btn-example"
+                data-example="The James Webb Space Telescope launched on December 25, 2021, and orbits near the Sun-Earth L2 point."
+              >
+                Example 1: Space Fact
+              </button>
+              <button
+                type="button"
+                class="btn btn-example"
+                data-example="Drinking 8 glasses of cold water immediately cures type 2 diabetes within two weeks."
+              >
+                Example 2: Health Myth
+              </button>
+              <button
+                type="button"
+                class="btn btn-example"
+                data-example="The Great Wall of China is over 21,000 kilometers long and is clearly visible to the naked eye from the Moon."
+              >
+                Example 3: Mixed Claim
+              </button>
+            </div>
+          </div>
+
+          <label for="claim-input" class="sr-only">Paste a claim or short article</label>
+          <textarea
+            id="claim-input"
+            rows="5"
+            maxlength="3500"
+            placeholder="Paste a claim, headline, or short paragraph here to verify..."
+          ></textarea>
+
+          <div class="demo-controls">
+            <span id="char-count" class="char-count">0 / 3000 characters</span>
+            <button type="button" id="verify-btn" class="btn btn-primary">
+              Verify
+            </button>
+          </div>
+
+          <!-- Error Banner -->
+          <div id="error-box" class="error-box hidden" role="alert"></div>
+
+          <!-- Loading Spinner -->
+          <div id="loading-box" class="loading-box hidden" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Extracting claims and checking live search sources...</span>
+          </div>
+
+          <!-- Results Area -->
+          <div id="results-section" class="results-section hidden">
+            <div class="overall-bar">
+              <span class="overall-label">Overall Verdict</span>
+              <span id="overall-badge" class="badge"></span>
+            </div>
+            <div id="claims-container" class="claims-container"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>FACTORA — Evidence-First AI Fact Checker</span>
+      <span>Verify before you believe or share.</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
