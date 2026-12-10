@@ -26,11 +26,11 @@ VALID_VERDICTS = {
 
 # Load .env from project root or backend/ without ever printing the key
 BASE_DIR = Path(__file__).resolve().parent
-FRONTEND_DIR = BASE_DIR.parent / "public"
+STATIC_DIR = BASE_DIR.parent / "api" / "static"
 load_dotenv(BASE_DIR.parent / ".env")
 load_dotenv(BASE_DIR / ".env")
 
-app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
+app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
 CORS(app)
 
 SYSTEM_PROMPT = """You are Factora, an evidence-first fact-checking assistant.
