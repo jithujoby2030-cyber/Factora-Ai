@@ -1,17 +1,19 @@
 import json
 import os
 import re
+import time
 from pathlib import Path
 
+import requests
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from google import genai
-from google.genai import errors as genai_errors
-from google.genai import types
 
-# Change this single constant if you need a different Gemini Flash model
-GEMINI_MODEL = "gemini-3.8-flash"
+# Default Groq model with built-in web search (override via GROQ_MODEL in .env)
+DEFAULT_GROQ_MODEL = "groq/compound"
+GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_TIMEOUT_SECONDS = 45
+BROWSER_SEARCH_MODELS = {"openai/gpt-oss-120b", "openai/gpt-oss-20b"}
 
 MAX_TEXT_LENGTH = 3000
 MAX_CLAIMS = 3
@@ -31,19 +33,20 @@ app = Flask(__name__)
 CORS(app)
 
 SYSTEM_PROMPT = """You are Factora, an evidence-first fact-checking assistant.
-Given user text, extract up to 3 key factual claims and verify each one using ONLY evidence from Google Search results.
+Given user text, extract up to 3 key factual claims and verify each one using ONLY evidence from live web search results.
 
 Rules:
-1. Extract 1 to 3 concise, checkable factual claims from the input text.
-2. Judge each claim using ONLY evidence found via Google Search. Never invent facts, sources, or URLs.
-3. Allowed verdicts:
+1. Always run web search before judging any claim.
+2. Extract 1 to 3 concise, checkable factual claims from the input text.
+3. Judge each claim using ONLY evidence found via web search. Never invent facts, sources, or URLs.
+4. Allowed verdicts:
    - SUPPORTED: Clear, reliable search evidence confirms the claim.
    - PARTIALLY_SUPPORTED: Some parts are confirmed, while other parts are inaccurate, exaggerated, or missing context.
    - CONTRADICTED: Reliable search evidence directly refutes the claim.
    - UNVERIFIED: Evidence is missing, too thin, or conflicting. Never guess; use UNVERIFIED when unsure.
-4. Write a 2-3 sentence plain-English explanation for each claim.
-5. Also choose an overall_verdict from the same 4 values summarizing the claims overall.
-6. Reply with ONLY valid JSON (no markdown, no extra commentary) in this exact shape:
+5. Write a 2-3 sentence plain-English explanation for each claim.
+6. Also choose an overall_verdict from the same 4 values summarizing the claims overall.
+7. Reply with ONLY valid JSON (no markdown, no extra commentary) in this exact shape:
 {
   "claims": [
     {
@@ -54,6 +57,11 @@ Rules:
   ],
   "overall_verdict": "SUPPORTED"
 }"""
+
+
+def _get_groq_model() -> str:
+    model = (os.getenv("GROQ_MODEL") or "").strip()
+    return model or DEFAULT_GROQ_MODEL
 
 
 def _strip_json_fences(raw_text: str) -> str:
@@ -84,44 +92,18 @@ def _parse_model_json(raw_text: str) -> dict | None:
     return data
 
 
-def _extract_grounding_sources(response) -> tuple[list[dict], list[dict]]:
-    """Extract real titles/URLs from Gemini's grounding_metadata (never invented)."""
-    candidates = getattr(response, "candidates", None) or []
-    if not candidates:
-        return [], []
-
-    metadata = getattr(candidates[0], "grounding_metadata", None)
-    if not metadata:
-        return [], []
-
-    chunks = getattr(metadata, "grounding_chunks", None) or []
-    indexed_sources: list[dict | None] = []
-    unique_sources: list[dict] = []
-    seen_urls: set[str] = set()
-
-    for chunk in chunks:
-        web = getattr(chunk, "web", None)
-        url = (getattr(web, "uri", None) or "").strip() if web else ""
-        title = (getattr(web, "title", None) or "").strip() if web else ""
-        if url:
-            source = {"title": title or url, "url": url}
-            indexed_sources.append(source)
-            if url not in seen_urls:
-                seen_urls.add(url)
-                unique_sources.append(source)
-        else:
-            indexed_sources.append(None)
-
-    supports = getattr(metadata, "grounding_supports", None) or []
-    support_entries = []
-    for support in supports:
-        segment = getattr(support, "segment", None)
-        seg_text = (getattr(segment, "text", None) or "").strip() if segment else ""
-        indices = getattr(support, "grounding_chunk_indices", None) or []
-        if seg_text and indices:
-            support_entries.append({"text": seg_text, "indices": indices})
-
-    return indexed_sources, support_entries
+def _extract_message_text(message: dict) -> str:
+    """Extract text content from a Groq choice message."""
+    content = message.get("content")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for part in content:
+            if isinstance(part, dict) and isinstance(part.get("text"), str):
+                parts.append(part["text"])
+        return "\n".join(parts)
+    return ""
 
 
 def _dedupe_sources(sources: list[dict]) -> list[dict]:
@@ -135,16 +117,85 @@ def _dedupe_sources(sources: list[dict]) -> list[dict]:
     return deduped
 
 
+def _extract_groq_sources(response_data: dict, raw_text: str) -> tuple[list[dict], list[dict]]:
+    """Extract real titles/URLs from Groq executed_tools search_results or annotations."""
+    choices = response_data.get("choices") or []
+    message = choices[0].get("message", {}) if choices and isinstance(choices[0], dict) else {}
+
+    all_sources: list[dict] = []
+    support_entries: list[dict] = []
+
+    # Primary source: Groq compound / browser_search executed_tools
+    for tool in message.get("executed_tools") or []:
+        if not isinstance(tool, dict):
+            continue
+        search_results = tool.get("search_results")
+        result_items: list = []
+        if isinstance(search_results, dict):
+            result_items = search_results.get("results") or []
+        elif isinstance(search_results, list):
+            result_items = search_results
+
+        for item in result_items:
+            if not isinstance(item, dict):
+                continue
+            url = (item.get("url") or "").strip()
+            title = (item.get("title") or "").strip()
+            if not url:
+                continue
+            source = {"title": title or url, "url": url}
+            all_sources.append(source)
+
+            snippet = (item.get("content") or item.get("snippet") or "").strip()
+            if snippet:
+                support_entries.append({"source": source, "snippet": snippet})
+
+    # Fallback: OpenAI-style url_citation annotations if present
+    for ann in message.get("annotations") or []:
+        if not isinstance(ann, dict) or ann.get("type") not in (None, "url_citation"):
+            continue
+        cite = ann.get("url_citation") if isinstance(ann.get("url_citation"), dict) else ann
+        url = (cite.get("url") or "").strip()
+        title = (cite.get("title") or "").strip()
+        if not url:
+            continue
+        source = {"title": title or url, "url": url}
+        all_sources.append(source)
+
+        snippet = (cite.get("content") or "").strip()
+        start_idx = cite.get("start_index")
+        end_idx = cite.get("end_index")
+        if (
+            not snippet
+            and isinstance(start_idx, int)
+            and isinstance(end_idx, int)
+            and 0 <= start_idx < end_idx <= len(raw_text)
+        ):
+            snippet = raw_text[start_idx:end_idx].strip()
+
+        if snippet or (isinstance(start_idx, int) and isinstance(end_idx, int)):
+            support_entries.append(
+                {
+                    "source": source,
+                    "snippet": snippet,
+                    "start_index": start_idx,
+                    "end_index": end_idx,
+                }
+            )
+
+    return _dedupe_sources(all_sources), support_entries
+
+
 def _match_sources_to_claims(
     claims: list[dict],
-    indexed_sources: list[dict | None],
+    all_sources: list[dict],
     support_entries: list[dict],
+    raw_text: str,
 ) -> list[list[dict]]:
     """
-    Attach grounded sources per claim using grounding_supports when possible,
-    falling back to the full grounded source list if supports do not align with JSON.
+    Attach grounded sources per claim using citation spans/snippets when possible,
+    falling back to the full grounded source list if citations do not align with JSON.
     """
-    all_sources = _dedupe_sources([s for s in indexed_sources if s is not None])
     if not all_sources:
         return [[] for _ in claims]
 
@@ -153,15 +204,35 @@ def _match_sources_to_claims(
 
     if support_entries:
         for idx, item in enumerate(claims):
-            haystack = f"{item.get('claim', '')} {item.get('explanation', '')}".lower()
+            claim_text = item.get("claim", "")
+            explanation = item.get("explanation", "")
+            haystack = f"{claim_text} {explanation}".lower()
+
+            span_start = raw_text.find(claim_text) if claim_text else -1
+            span_end = (
+                raw_text.find(explanation, span_start) + len(explanation)
+                if span_start != -1 and explanation and raw_text.find(explanation, span_start) != -1
+                else (span_start + len(claim_text) if span_start != -1 else -1)
+            )
+
             claim_sources = []
             for entry in support_entries:
-                # Strip JSON punctuation around the support snippet before checking overlap
-                snippet = entry["text"].strip(' "{}[],:"\'\n\t').lower()
-                if len(snippet) >= 12 and snippet in haystack:
-                    for chunk_idx in entry["indices"]:
-                        if 0 <= chunk_idx < len(indexed_sources) and indexed_sources[chunk_idx]:
-                            claim_sources.append(indexed_sources[chunk_idx])
+                start_idx = entry.get("start_index")
+                end_idx = entry.get("end_index")
+                snippet = (entry.get("snippet") or "").strip(' "{}[],:"\'\n\t').lower()
+
+                span_overlaps = (
+                    span_start != -1
+                    and isinstance(start_idx, int)
+                    and isinstance(end_idx, int)
+                    and start_idx <= span_end
+                    and end_idx >= span_start
+                )
+                snippet_matches = len(snippet) >= 12 and snippet in haystack
+
+                if span_overlaps or snippet_matches:
+                    claim_sources.append(entry["source"])
+
             deduped = _dedupe_sources(claim_sources)
             if deduped:
                 any_matched = True
@@ -191,26 +262,70 @@ def _derive_overall_verdict(claims: list[dict], model_overall: str) -> str:
     return "UNVERIFIED"
 
 
-def _is_rate_limit_error(exc: Exception) -> bool:
-    code = getattr(exc, "code", None)
-    if code == 429:
+def _is_rate_limit_error(status_code: int | None, message: str) -> bool:
+    if status_code == 429:
         return True
-    msg = str(exc).lower()
-    return "429" in msg or "resource_exhausted" in msg or "quota" in msg or "rate limit" in msg
+    msg = message.lower()
+    return "429" in msg or "rate limit" in msg or "rate_limit" in msg or "quota" in msg
 
 
-def _call_gemini_with_search(client: genai.Client, user_text: str):
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT,
-        tools=[types.Tool(google_search=types.GoogleSearch())],
-        temperature=0.1,
+class GroqAPIError(Exception):
+    """Error returned by Groq with optional HTTP status code."""
+
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+def _call_groq_with_search(api_key: str, user_text: str) -> tuple[dict, str]:
+    model = _get_groq_model()
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Connection": "close",
+    }
+    payload: dict = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {
+                "role": "user",
+                "content": f"Fact-check the following text using web search and respond with JSON only:\n\n{user_text}",
+            },
+        ],
+        "temperature": 0.1,
+    }
+    if model in BROWSER_SEARCH_MODELS:
+        payload["tools"] = [{"type": "browser_search"}]
+
+    resp = requests.post(
+        GROQ_API_URL,
+        headers=headers,
+        json=payload,
+        timeout=GROQ_TIMEOUT_SECONDS,
     )
-    prompt = f"Fact-check the following text and respond with JSON only:\n\n{user_text}"
-    return client.models.generate_content(
-        model=GEMINI_MODEL,
-        contents=prompt,
-        config=config,
-    )
+
+    try:
+        data = resp.json()
+    except ValueError as exc:
+        raise GroqAPIError(
+            f"Unexpected non-JSON response (HTTP {resp.status_code}).",
+            status_code=resp.status_code,
+        ) from exc
+
+    if not resp.ok or "error" in data:
+        err_obj = data.get("error") if isinstance(data, dict) else None
+        err_msg = (
+            err_obj.get("message")
+            if isinstance(err_obj, dict) and err_obj.get("message")
+            else f"HTTP {resp.status_code}"
+        )
+        raise GroqAPIError(str(err_msg), status_code=resp.status_code)
+
+    choices = data.get("choices") or []
+    message = choices[0].get("message", {}) if choices and isinstance(choices[0], dict) else {}
+    raw_text = _extract_message_text(message)
+    return data, raw_text
 
 
 @app.route("/health", methods=["GET"])
@@ -233,32 +348,35 @@ def verify():
             {"error": f"Input is too long ({len(text)} chars). Maximum is {MAX_TEXT_LENGTH} characters."}
         ), 400
 
-    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
-    if not api_key or api_key == "your_key_here":
-        return jsonify({"error": "Server configuration error: GEMINI_API_KEY is not set in .env."}), 500
-
-    client = genai.Client(api_key=api_key)
+    api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+    if not api_key or api_key in ("your_key_here", "your_groq_key_here"):
+        return jsonify(
+            {"error": "Server configuration error: GROQ_API_KEY is not set in .env."}
+        ), 500
 
     parsed = None
-    last_response = None
-    # Try once, and retry once if the model returns invalid JSON
-    for _ in range(2):
-        try:
-            last_response = _call_gemini_with_search(client, text)
-        except genai_errors.APIError as exc:
-            if _is_rate_limit_error(exc):
-                return jsonify({"error": "Too many requests. Please wait a minute and try again."}), 429
-            return jsonify({"error": f"AI service error: {getattr(exc, 'message', str(exc))}"}), 502
-        except Exception as exc:
-            if _is_rate_limit_error(exc):
-                return jsonify({"error": "Too many requests. Please wait a minute and try again."}), 429
-            return jsonify({"error": f"Unable to reach the verification service: {exc}"}), 502
+    last_response_data = None
+    last_raw_text = ""
 
-        parsed = _parse_model_json(getattr(last_response, "text", "") or "")
+    # Try once, and retry once on transient connection error or invalid JSON
+    for attempt in range(2):
+        try:
+            last_response_data, last_raw_text = _call_groq_with_search(api_key, text)
+        except GroqAPIError as exc:
+            if _is_rate_limit_error(exc.status_code, str(exc)):
+                return jsonify({"error": "Too many requests. Please wait a minute and try again."}), 429
+            return jsonify({"error": f"AI service error: {exc}"}), 502
+        except requests.RequestException as exc:
+            if attempt == 0:
+                time.sleep(0.5)
+                continue
+            return jsonify({"error": f"Unable to reach Groq verification service: {exc}"}), 502
+
+        parsed = _parse_model_json(last_raw_text)
         if parsed is not None:
             break
 
-    if parsed is None or last_response is None:
+    if parsed is None or last_response_data is None:
         return jsonify(
             {"error": "The AI returned an unexpected response format. Please try again."}
         ), 502
@@ -288,8 +406,10 @@ def verify():
             {"error": "No checkable factual claims were found in that text. Try a clearer statement."}
         ), 400
 
-    indexed_sources, support_entries = _extract_grounding_sources(last_response)
-    claim_sources_list = _match_sources_to_claims(normalized_claims, indexed_sources, support_entries)
+    all_sources, support_entries = _extract_groq_sources(last_response_data, last_raw_text)
+    claim_sources_list = _match_sources_to_claims(
+        normalized_claims, all_sources, support_entries, last_raw_text
+    )
 
     for claim_obj, sources in zip(normalized_claims, claim_sources_list):
         claim_obj["sources"] = sources
@@ -306,5 +426,5 @@ def verify():
 if __name__ == "__main__":
     host = "127.0.0.1"
     port = 5000
-    print(f"Factora backend running at http://{host}:{port} (model: {GEMINI_MODEL})")
+    print(f"Factora backend running at http://{host}:{port} (model: {_get_groq_model()})")
     app.run(host=host, port=port, debug=False)

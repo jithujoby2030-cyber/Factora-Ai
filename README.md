@@ -2,7 +2,7 @@
 
 **Verify before you believe or share.**
 
-Factora is an evidence-first AI fact-checking web app built with Python (Flask), plain HTML/CSS/JavaScript, and the Gemini API (`google-genai`) with Google Search grounding. Instead of guessing from memory, it extracts key factual claims, checks live web search results, and returns a verdict with clickable source links.
+Factora is an evidence-first AI fact-checking web app built with Python (Flask), plain HTML/CSS/JavaScript, and the Groq API (`groq/compound` with built-in web search). Instead of guessing from memory, it extracts key factual claims, checks live web search results, and returns a verdict with clickable source links.
 
 ---
 
@@ -13,7 +13,7 @@ Factora/
 ├── .gitignore                 # Excludes .env, venv/, __pycache__/, and *.pyc
 ├── README.md                  # Setup, run instructions, and API JSON format
 ├── backend/
-│   ├── app.py                 # Flask API (/health, /verify) + Gemini Search grounding
+│   ├── app.py                 # Flask API (/health, /verify) + Groq web search grounding
 │   ├── requirements.txt       # Python dependencies
 │   └── .env.example           # Environment variable template
 ├── frontend/
@@ -40,11 +40,12 @@ pip install -r backend\requirements.txt
 
 *(If PowerShell blocks `Activate.ps1`, you can skip activation and call `.\venv\Scripts\python.exe` and `.\venv\Scripts\pip.exe` directly.)*
 
-### 2. Add your Gemini API key
+### 2. Add your Groq API key
 1. Copy `backend\.env.example` to `.env` in the project root (or `backend\.env`).
-2. Replace `your_key_here` with your real Gemini API key:
+2. Replace `your_groq_key_here` with your real Groq Console API key (`https://console.groq.com/keys`):
    ```env
-   GEMINI_API_KEY=your_actual_api_key
+   GROQ_API_KEY=gsk_your_actual_groq_key
+   GROQ_MODEL=groq/compound
    ```
 3. **Never commit `.env`** or paste your key into code. `.gitignore` already excludes `.env`.
 
@@ -58,9 +59,9 @@ pip install -r backend\requirements.txt
 ```
 You should see:
 ```text
-Factora backend running at http://127.0.0.1:5000 (model: gemini-3.8-flash)
+Factora backend running at http://127.0.0.1:5000 (model: groq/compound)
 ```
-*(If you need a different Gemini Flash model, update the `GEMINI_MODEL` constant at the top of `backend/app.py`.)*
+*(To switch models, set `GROQ_MODEL` in `.env`—for example `groq/compound-mini`, `openai/gpt-oss-120b`, or `openai/gpt-oss-20b` with built-in `browser_search`.)*
 
 ### 2. Open the Frontend (Terminal 2)
 ```powershell
