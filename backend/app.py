@@ -336,7 +336,7 @@ def index():
 
 @app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok"}), 200
+    return jsonify({"status": "ok", "static_exists": STATIC_DIR.exists(), "static_dir": str(STATIC_DIR)}), 200
 
 
 @app.route("/verify", methods=["POST"])
