@@ -1,4 +1,8 @@
-const API_URL = "https://factora-pink.vercel.app/";
+const isLocal =
+  window.location.protocol === "file:" ||
+  window.location.hostname === "127.0.0.1" ||
+  window.location.hostname === "localhost";
+const API_URL = isLocal ? "http://127.0.0.1:5000" : "";
 const MAX_CHARS = 3000;
 
 const VERDICT_META = {
@@ -164,8 +168,9 @@ async function handleVerify() {
 
     renderResults(data);
   } catch (err) {
+    const target = API_URL || window.location.origin;
     showError(
-      `Could not connect to the Factora backend at ${API_URL}. Make sure backend/app.py is running.`
+      `Could not connect to the Factora backend at ${target}. Make sure backend/app.py is running.`
     );
   } finally {
     setLoading(false);
