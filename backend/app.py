@@ -26,10 +26,11 @@ VALID_VERDICTS = {
 
 # Load .env from project root or backend/ without ever printing the key
 BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
 load_dotenv(BASE_DIR.parent / ".env")
 load_dotenv(BASE_DIR / ".env")
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder=str(FRONTEND_DIR), static_url_path="")
 CORS(app)
 
 SYSTEM_PROMPT = """You are Factora, an evidence-first fact-checking assistant.
@@ -326,6 +327,11 @@ def _call_groq_with_search(api_key: str, user_text: str) -> tuple[dict, str]:
     message = choices[0].get("message", {}) if choices and isinstance(choices[0], dict) else {}
     raw_text = _extract_message_text(message)
     return data, raw_text
+
+
+@app.route("/", methods=["GET"])
+def index():
+    return app.send_static_file("index.html")
 
 
 @app.route("/health", methods=["GET"])
