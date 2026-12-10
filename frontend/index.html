@@ -3,168 +3,348 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FACTORA — Verify before you believe or share</title>
+  <title>Factora — Evidence-First AI Fact Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a href="#" class="brand">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <span>FACTORA</span>
-      </a>
-      <nav class="nav-links" aria-label="Primary">
-        <a href="#problem">Problem</a>
-        <a href="#how-it-works">How it works</a>
-        <a href="#verdicts">Verdicts</a>
-        <a href="#demo" class="nav-cta">Try Demo</a>
-      </nav>
-    </div>
-  </header>
+  <div class="page">
+    <!-- Hero with WebGL cursor-torn paper sky -->
+    <section class="hero" id="top">
+      <canvas id="hero-canvas" class="tear-canvas" aria-label="Interactive torn paper sky"></canvas>
 
-  <main>
-    <!-- Hero Section -->
-    <section class="hero">
-      <div class="container hero-content">
-        <span class="pill">Evidence-First AI Fact Checker</span>
-        <h1>FACTORA: Verify before you believe or share.</h1>
-        <p class="hero-sub">
-          Paste any viral claim, headline, or short article. Factora breaks it into key
-          factual claims, searches live web sources, and gives you a clear verdict with
-          links you can check yourself.
-        </p>
-        <div class="hero-actions">
-          <a href="#demo" id="hero-start-btn" class="btn btn-primary">Verify a Claim Now</a>
-          <a href="#how-it-works" class="btn btn-ghost">See How It Works</a>
+      <header class="hero-nav">
+        <div class="nav-brand-box">
+          <a href="#top" class="brand-link" aria-label="Factora home">
+            <svg class="brand-glyph" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5 19A14 14 0 0 1 19 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="butt" />
+              <path d="M11 19A8 8 0 0 1 19 11" stroke="currentColor" stroke-width="2.4" stroke-linecap="butt" />
+            </svg>
+            <span class="brand-name">Factora</span>
+          </a>
+          <button
+            type="button"
+            class="menu-btn"
+            id="menu-btn"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="nav-drawer"
+          >
+            <span class="menu-line menu-line-top"></span>
+            <span class="menu-line menu-line-bot"></span>
+          </button>
+
+          <nav class="nav-drawer" id="nav-drawer" aria-label="Site navigation">
+            <a href="#features">How It Works</a>
+            <a href="#demo">Live Fact-Checker</a>
+            <a href="#night-band">Evidence Engine</a>
+            <a href="/api/health" target="_blank" rel="noopener noreferrer">API Status</a>
+          </nav>
+        </div>
+
+        <div class="nav-actions">
+          <a href="#features" class="nav-signin">How It Works</a>
+          <a href="#demo" class="btn-primary nav-cta" id="hero-start-btn">Try Demo</a>
+        </div>
+      </header>
+
+      <div class="hero-hint" id="hero-hint" aria-hidden="true">Move to tear the sky</div>
+    </section>
+
+    <!-- Intro + Logo Strip -->
+    <section class="intro-section">
+      <div class="social-proof-row" data-reveal>
+        <span class="proof-hairline proof-hairline-left" aria-hidden="true"></span>
+        <div class="proof-inner">
+          <div class="avatar-stack" aria-hidden="true">
+            <span class="avatar av-1"></span>
+            <span class="avatar av-2"></span>
+            <span class="avatar av-3"></span>
+            <span class="avatar av-4"></span>
+          </div>
+          <span class="proof-divider" aria-hidden="true"></span>
+          <span class="proof-text">Used by 1,000+ fact-checking teams</span>
+        </div>
+        <span class="proof-hairline proof-hairline-right" aria-hidden="true"></span>
+      </div>
+
+      <h1 class="intro-headline" data-line-reveal>
+        <span class="line-mask"><span class="line-inner">Evidence-First AI</span></span>
+        <span class="line-mask"><span class="line-inner">for Fact-Checking</span></span>
+      </h1>
+
+      <div class="logo-strip" aria-label="Trusted teams">
+        <div class="logo-track">
+          <!-- Set 1 -->
+          <div class="logo-set">
+            <div class="logo-cell logo-orbita">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="14.2" cy="5.8" r="2" fill="currentColor" />
+              </svg>
+              <span>Orbita</span>
+            </div>
+            <div class="logo-cell logo-quillhub">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" />
+                <polygon points="10,4.5 12.2,10 10,15.5 7.8,10" fill="currentColor" />
+              </svg>
+              <span>Quillhub</span>
+            </div>
+            <div class="logo-cell logo-bascule">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" />
+                <path d="M5.5 13L14.5 7" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <span>Bascule</span>
+            </div>
+            <div class="logo-cell logo-tessera">
+              <span>tessera</span>
+            </div>
+            <div class="logo-cell logo-monorow">
+              <span>MONOROW</span>
+            </div>
+            <div class="logo-cell logo-interlock">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <rect x="1" y="2" width="2" height="12" fill="currentColor" />
+                <rect x="4.5" y="2" width="1.2" height="12" fill="currentColor" />
+                <rect x="7" y="2" width="2.4" height="12" fill="currentColor" />
+                <rect x="10.8" y="2" width="1.2" height="12" fill="currentColor" />
+                <rect x="13" y="2" width="2" height="12" fill="currentColor" />
+              </svg>
+              <span>INTERLOCK</span>
+            </div>
+            <div class="logo-cell logo-clove">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3" y="7" width="8.5" height="6" rx="3" stroke="currentColor" stroke-width="1.5" />
+                <rect x="8.5" y="7" width="8.5" height="6" rx="3" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <span>clove</span>
+            </div>
+          </div>
+
+          <!-- Set 2 (duplicate for seamless loop) -->
+          <div class="logo-set" aria-hidden="true">
+            <div class="logo-cell logo-orbita">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="14.2" cy="5.8" r="2" fill="currentColor" />
+              </svg>
+              <span>Orbita</span>
+            </div>
+            <div class="logo-cell logo-quillhub">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" />
+                <polygon points="10,4.5 12.2,10 10,15.5 7.8,10" fill="currentColor" />
+              </svg>
+              <span>Quillhub</span>
+            </div>
+            <div class="logo-cell logo-bascule">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" />
+                <path d="M5.5 13L14.5 7" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <span>Bascule</span>
+            </div>
+            <div class="logo-cell logo-tessera"><span>tessera</span></div>
+            <div class="logo-cell logo-monorow"><span>MONOROW</span></div>
+            <div class="logo-cell logo-interlock">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="1" y="2" width="2" height="12" fill="currentColor" />
+                <rect x="4.5" y="2" width="1.2" height="12" fill="currentColor" />
+                <rect x="7" y="2" width="2.4" height="12" fill="currentColor" />
+                <rect x="10.8" y="2" width="1.2" height="12" fill="currentColor" />
+                <rect x="13" y="2" width="2" height="12" fill="currentColor" />
+              </svg>
+              <span>INTERLOCK</span>
+            </div>
+            <div class="logo-cell logo-clove">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <rect x="3" y="7" width="8.5" height="6" rx="3" stroke="currentColor" stroke-width="1.5" />
+                <rect x="8.5" y="7" width="8.5" height="6" rx="3" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <span>clove</span>
+            </div>
+          </div>
+
+          <!-- Set 3 (duplicate for seamless loop) -->
+          <div class="logo-set" aria-hidden="true">
+            <div class="logo-cell logo-orbita">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" />
+                <circle cx="14.2" cy="5.8" r="2" fill="currentColor" />
+              </svg>
+              <span>Orbita</span>
+            </div>
+            <div class="logo-cell logo-quillhub">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" />
+                <polygon points="10,4.5 12.2,10 10,15.5 7.8,10" fill="currentColor" />
+              </svg>
+              <span>Quillhub</span>
+            </div>
+            <div class="logo-cell logo-bascule">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5" />
+                <path d="M5.5 13L14.5 7" stroke="currentColor" stroke-width="1.6" />
+              </svg>
+              <span>Bascule</span>
+            </div>
+            <div class="logo-cell logo-tessera"><span>tessera</span></div>
+            <div class="logo-cell logo-monorow"><span>MONOROW</span></div>
+            <div class="logo-cell logo-interlock">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <rect x="1" y="2" width="2" height="12" fill="currentColor" />
+                <rect x="4.5" y="2" width="1.2" height="12" fill="currentColor" />
+                <rect x="7" y="2" width="2.4" height="12" fill="currentColor" />
+                <rect x="10.8" y="2" width="1.2" height="12" fill="currentColor" />
+                <rect x="13" y="2" width="2" height="12" fill="currentColor" />
+              </svg>
+              <span>INTERLOCK</span>
+            </div>
+            <div class="logo-cell logo-clove">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                <rect x="3" y="7" width="8.5" height="6" rx="3" stroke="currentColor" stroke-width="1.5" />
+                <rect x="8.5" y="7" width="8.5" height="6" rx="3" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <span>clove</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Problem Section -->
-    <section id="problem" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">The Problem</span>
-          <h2>Misinformation moves faster than manual fact-checking.</h2>
-        </div>
-        <div class="problem-grid">
-          <article class="info-card">
-            <h3>Confident-sounding half-truths</h3>
-            <p>
-              Posts often mix one real fact with an exaggerated or false detail, making it
-              hard to tell what is actually true at a glance.
+    <!-- Features Section (Interactive Tabs + Floating Glass Chart Card) -->
+    <section class="features-section" id="features">
+      <div class="features-grid">
+        <div class="features-left">
+          <div class="tab-bar" id="tab-bar" role="tablist" aria-label="Factora capabilities" data-reveal>
+            <div class="tab-slab" id="tab-slab" aria-hidden="true">
+              <span class="tab-progress" id="tab-progress"></span>
+            </div>
+            <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-tab="0">Extraction</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="1">Grounding</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="2">Verdicts</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="3">Speed</button>
+          </div>
+
+          <div class="tab-copy" id="tab-copy" data-reveal>
+            <h2 class="features-heading" id="features-heading">Isolate every checkable claim</h2>
+            <p class="features-para" id="features-para">
+              Factora breaks viral posts, headlines, and short articles into up to 3 core factual claims ready for live verification.
             </p>
-          </article>
-          <article class="info-card">
-            <h3>AI guesses without sources</h3>
-            <p>
-              Standard chatbots can hallucinate answers from memory. Factora refuses to
-              guess—if live search evidence is thin, it marks the claim Unverified.
-            </p>
-          </article>
-          <article class="info-card">
-            <h3>No time to cross-check</h3>
-            <p>
-              Opening ten tabs before forwarding a message rarely happens. Factora puts the
-              verdict, plain-English reason, and real source links in one place.
-            </p>
-          </article>
+          </div>
+
+          <div class="feature-items" id="feature-items" data-reveal>
+            <div class="feature-item">
+              <svg class="feat-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.5" />
+                <path d="M10 6v4l2.5 2" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <div class="feat-label">Claim Parsing</div>
+              <div class="feat-desc">Extracts checkable statements cleanly</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feat-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M4 15L9 10L12 13L16 6" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <div class="feat-label">Context Lock</div>
+              <div class="feat-desc">Preserves dates, names, and numbers</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feat-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <rect x="3" y="4" width="14" height="12" stroke="currentColor" stroke-width="1.5" />
+                <path d="M3 8h14" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <div class="feat-label">Multi-Claim</div>
+              <div class="feat-desc">Splits compound posts into 3 checks</div>
+            </div>
+            <div class="feature-item">
+              <svg class="feat-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M5 10.5l3 3 7-7" stroke="currentColor" stroke-width="1.5" />
+              </svg>
+              <div class="feat-label">Zero Guesswork</div>
+              <div class="feat-desc">Marks thin evidence as Unverified</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="features-right" id="features-stage" data-reveal>
+          <div class="statues-frame">
+            <img
+              id="statues-img"
+              class="statues-img"
+              src="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261130_094339_21b17037-cb1b-43e1-9e92-030a5e55fb67.png&w=1400&q=88"
+              alt="Classical sandstone statues against a cloudy blue sky"
+              crossorigin="anonymous"
+            />
+          </div>
+
+          <div class="glass-chart-wrap" id="glass-chart-wrap">
+            <div class="glass-chart-frame">
+              <div class="glass-chart-panel">
+                <div class="chart-plot" id="chart-plot">
+                  <div class="chart-guide" id="chart-guide" style="bottom: 60%">
+                    <span class="chart-tag" id="chart-tag">Claims checked</span>
+                    <span class="chart-dashed"></span>
+                  </div>
+                  <div class="chart-bars" id="chart-bars">
+                    <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height:14%"></div></div><span class="bar-day">Mon</span></div>
+                    <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height:56%"></div></div><span class="bar-day">Tue</span></div>
+                    <div class="bar-col is-active"><div class="bar-track"><div class="bar-fill" style="height:74%"><span class="bar-dot"></span><span class="bar-dash"></span></div></div><span class="bar-day">Wed</span></div>
+                    <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height:100%"></div></div><span class="bar-day">Thu</span></div>
+                    <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height:74%"></div></div><span class="bar-day">Fri</span></div>
+                    <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height:56%"></div></div><span class="bar-day">Sat</span></div>
+                    <div class="bar-col"><div class="bar-track"><div class="bar-fill" style="height:56%"></div></div><span class="bar-day">Sun</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- How It Works Section -->
-    <section id="how-it-works" class="section section-alt">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">How It Works</span>
-          <h2>Four transparent steps from claim to evidence.</h2>
-        </div>
-        <div class="steps-grid">
-          <article class="step-card">
-            <span class="step-num">01</span>
-            <h3>Paste</h3>
-            <p>Drop a social media claim, quote, or short article (up to 3,000 characters).</p>
-          </article>
-          <article class="step-card">
-            <span class="step-num">02</span>
-            <h3>Identify</h3>
-            <p>Factora extracts up to 3 core factual claims worth checking individually.</p>
-          </article>
-          <article class="step-card">
-            <span class="step-num">03</span>
-            <h3>Search</h3>
-            <p>Live web search grounding retrieves real web pages and article titles.</p>
-          </article>
-          <article class="step-card">
-            <span class="step-num">04</span>
-            <h3>Compare</h3>
-            <p>Each claim is judged strictly against search evidence with clickable links.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Verdict Explanations Section -->
-    <section id="verdicts" class="section">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">Verdict Guide</span>
-          <h2>Clear labels, zero guesswork.</h2>
-        </div>
-        <div class="verdicts-grid">
-          <article class="verdict-guide-card">
-            <span class="badge badge-supported">SUPPORTED</span>
-            <p>Reliable search sources directly confirm the factual claim.</p>
-          </article>
-          <article class="verdict-guide-card">
-            <span class="badge badge-partially">PARTIALLY SUPPORTED</span>
-            <p>Part of the claim is accurate, while another part is misleading or wrong.</p>
-          </article>
-          <article class="verdict-guide-card">
-            <span class="badge badge-unverified">UNVERIFIED</span>
-            <p>Evidence is missing, conflicting, or too thin—Factora will not guess.</p>
-          </article>
-          <article class="verdict-guide-card">
-            <span class="badge badge-contradicted">CONTRADICTED</span>
-            <p>Credible search evidence directly refutes what the claim states.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- Live Demo Section -->
-    <section id="demo" class="section section-alt">
-      <div class="container">
-        <div class="section-header">
-          <span class="section-tag">Live Demo</span>
-          <h2>Test Factora on any claim</h2>
+    <!-- Live Fact-Checker Demo Section (Wired to existing /api/verify backend) -->
+    <section class="demo-section" id="demo">
+      <div class="demo-inner">
+        <div class="demo-header" data-reveal>
+          <span class="demo-eyebrow">LIVE VERIFICATION ENGINE</span>
+          <h2 class="demo-heading">Test Factora on any claim</h2>
+          <p class="demo-sub">
+            Paste a viral headline, quote, or short paragraph. Factora extracts key factual claims, searches live web sources, and returns a grounded verdict with clickable proof.
+          </p>
         </div>
 
-        <div class="demo-box">
+        <div class="demo-box" data-reveal>
           <div class="examples-bar">
             <span class="examples-label">Try an example:</span>
             <div class="examples-buttons">
               <button
                 type="button"
-                class="btn btn-example"
+                class="btn-example"
                 data-example="The James Webb Space Telescope launched on December 25, 2021, and orbits near the Sun-Earth L2 point."
               >
-                Example 1: Space Fact
+                Space Fact
               </button>
               <button
                 type="button"
-                class="btn btn-example"
+                class="btn-example"
                 data-example="Drinking 8 glasses of cold water immediately cures type 2 diabetes within two weeks."
               >
-                Example 2: Health Myth
+                Health Myth
               </button>
               <button
                 type="button"
-                class="btn btn-example"
+                class="btn-example"
                 data-example="The Great Wall of China is over 21,000 kilometers long and is clearly visible to the naked eye from the Moon."
               >
-                Example 3: Mixed Claim
+                Mixed Claim
               </button>
             </div>
           </div>
@@ -179,21 +359,18 @@
 
           <div class="demo-controls">
             <span id="char-count" class="char-count">0 / 3000 characters</span>
-            <button type="button" id="verify-btn" class="btn btn-primary">
-              Verify
+            <button type="button" id="verify-btn" class="btn-primary demo-verify-btn">
+              Verify Claim
             </button>
           </div>
 
-          <!-- Error Banner -->
           <div id="error-box" class="error-box hidden" role="alert"></div>
 
-          <!-- Loading Spinner -->
           <div id="loading-box" class="loading-box hidden" aria-live="polite">
             <div class="spinner" aria-hidden="true"></div>
-            <span>Extracting claims and checking live search sources...</span>
+            <span>Extracting claims and checking live web search sources...</span>
           </div>
 
-          <!-- Results Area -->
           <div id="results-section" class="results-section hidden">
             <div class="overall-bar">
               <span class="overall-label">Overall Verdict</span>
@@ -204,14 +381,37 @@
         </div>
       </div>
     </section>
-  </main>
 
-  <footer class="footer">
-    <div class="container footer-inner">
-      <span>FACTORA — Evidence-First AI Fact Checker</span>
-      <span>Verify before you believe or share.</span>
-    </div>
-  </footer>
+    <!-- Night Band with Vertical Paper Tear Shader -->
+    <section class="night-band" id="night-band">
+      <canvas id="night-canvas" class="tear-canvas" aria-label="Interactive day to starry night torn paper sky"></canvas>
+      <div class="night-overlay">
+        <h2 class="night-headline" data-line-reveal>
+          <span class="line-mask"><span class="line-inner">Turn Claims Into</span></span>
+          <span class="line-mask"><span class="line-inner">Verified Truth</span></span>
+        </h2>
+
+        <div class="night-bottom">
+          <p class="night-sentence">
+            Every claim, source and verdict in one place, so the truth is always obvious.
+          </p>
+          <a href="#demo" class="night-cta">Verify a Claim</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <span>&copy; 2026 Factora Labs</span>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="#features">How It Works</a>
+        <span aria-hidden="true">&middot;</span>
+        <a href="#demo">Live Demo</a>
+        <span aria-hidden="true">&middot;</span>
+        <a href="/api/health" target="_blank" rel="noopener noreferrer">Status</a>
+      </nav>
+    </footer>
+  </div>
 
   <script src="script.js"></script>
 </body>
