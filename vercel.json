@@ -1,11 +1,28 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "functions": {
-    "api/index.py": {
-      "includeFiles": "api/static/**"
+  "services": {
+    "frontend": {
+      "root": "frontend",
+      "outputDirectory": "."
+    },
+    "backend": {
+      "root": "backend",
+      "framework": "flask",
+      "entrypoint": "app.py"
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": "/api/index" }
+    {
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
   ]
 }

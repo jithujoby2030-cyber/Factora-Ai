@@ -26,11 +26,10 @@ VALID_VERDICTS = {
 
 # Load .env from project root or backend/ without ever printing the key
 BASE_DIR = Path(__file__).resolve().parent
-STATIC_DIR = BASE_DIR.parent / "api" / "static"
 load_dotenv(BASE_DIR.parent / ".env")
 load_dotenv(BASE_DIR / ".env")
 
-app = Flask(__name__, static_folder=str(STATIC_DIR), static_url_path="")
+app = Flask(__name__)
 CORS(app)
 
 SYSTEM_PROMPT = """You are Factora, an evidence-first fact-checking assistant.
@@ -329,16 +328,13 @@ def _call_groq_with_search(api_key: str, user_text: str) -> tuple[dict, str]:
     return data, raw_text
 
 
-@app.route("/", methods=["GET"])
-def index():
-    return app.send_static_file("index.html")
-
-
+@app.route("/api/health", methods=["GET"])
 @app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok", "static_exists": STATIC_DIR.exists(), "static_dir": str(STATIC_DIR)}), 200
+    return jsonify({"status": "ok"}), 200
 
 
+@app.route("/api/verify", methods=["POST"])
 @app.route("/verify", methods=["POST"])
 def verify():
     body = request.get_json(silent=True)

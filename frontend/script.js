@@ -153,7 +153,7 @@ async function handleVerify() {
   setLoading(true);
 
   try {
-    const response = await fetch(`${API_URL}/verify`, {
+    const response = await fetch(`${API_URL}/api/verify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text }),
