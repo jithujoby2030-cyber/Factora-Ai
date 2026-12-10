@@ -1,10 +1,10 @@
 :root {
-  --blue: #2b8bf2;
-  --blue-hover: #1f78dc;
+  --blue: #0275a7;
+  --blue-hover: #025f89;
   --ink: #14161c;
   --muted: #7b7f8a;
-  --hairline: #e6e7ea;
-  --paper: #ffffff;
+  --hairline: #dcc8a8;
+  --paper: #f2e1c5;
   --backdrop: #bdbdbd;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --sans: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
@@ -130,9 +130,12 @@ textarea {
   color: var(--ink);
 }
 
-.brand-glyph {
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  display: block;
   flex-shrink: 0;
-  color: var(--ink);
 }
 
 .brand-name {
@@ -221,7 +224,7 @@ textarea {
 }
 
 .nav-drawer a:hover {
-  background: #f5f6f8;
+  background: #e8d4b4;
   color: var(--blue);
 }
 
@@ -453,7 +456,7 @@ textarea {
 
 .logo-cell:hover {
   color: var(--ink);
-  background: #f7f7f9;
+  background: #e8d4b4;
 }
 
 .logo-orbita span {
@@ -706,7 +709,7 @@ textarea {
 }
 
 .glass-chart-panel {
-  background: #ffffff;
+  background: var(--paper);
   border-radius: 7px;
   padding: 20px 14px 14px;
 }
@@ -740,7 +743,7 @@ textarea {
   border-radius: 999px;
   white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(43, 139, 242, 0.3);
+  box-shadow: 0 4px 12px rgba(2, 117, 167, 0.3);
 }
 
 .chart-dashed {
@@ -833,7 +836,7 @@ textarea {
 .demo-section {
   border-top: 1px solid var(--hairline);
   padding: clamp(64px, 7.5vw, 112px) clamp(18px, 4.2vw, 62px);
-  background: #fafbfc;
+  background: var(--paper);
 }
 
 .demo-inner {
@@ -873,8 +876,8 @@ textarea {
 }
 
 .demo-box {
-  background: var(--paper);
-  border: 1px solid var(--hairline);
+  background: var(--blue);
+  border: 1px solid var(--blue);
   padding: clamp(20px, 3vw, 32px);
 }
 
@@ -889,7 +892,7 @@ textarea {
 .examples-label {
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .examples-buttons {
@@ -899,10 +902,10 @@ textarea {
 }
 
 .btn-example {
-  border: 1px solid var(--hairline);
+  border: 1px solid rgba(255, 255, 255, 0.42);
   border-radius: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
   font-size: 13.5px;
   font-weight: 500;
   padding: 7px 14px;
@@ -911,18 +914,18 @@ textarea {
 }
 
 .btn-example:hover {
-  border-color: var(--blue);
+  border-color: #ffffff;
   color: var(--blue);
-  background: #f5f9ff;
+  background: #ffffff;
 }
 
 #claim-input {
   width: 100%;
   min-height: 132px;
   padding: 16px;
-  border: 1px solid var(--hairline);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 0;
-  background: #fcfcfd;
+  background: var(--paper);
   color: var(--ink);
   font-size: 16px;
   line-height: 1.55;
@@ -932,7 +935,7 @@ textarea {
 
 #claim-input:focus {
   outline: none;
-  border-color: var(--blue);
+  border-color: #ffffff;
   background: var(--paper);
 }
 
@@ -946,12 +949,22 @@ textarea {
 
 .char-count {
   font-size: 13.5px;
-  color: var(--muted);
+  color: rgba(255, 255, 255, 0.92);
 }
 
 .char-count.over-limit {
-  color: #c92a2a;
-  font-weight: 500;
+  color: #ffe3e3;
+  font-weight: 600;
+}
+
+.demo-verify-btn {
+  background: var(--paper);
+  color: var(--blue);
+}
+
+.demo-verify-btn:hover {
+  background: #e8d4b4;
+  color: var(--blue-hover);
 }
 
 .error-box {
@@ -994,7 +1007,7 @@ textarea {
 .results-section {
   margin-top: 24px;
   padding-top: 24px;
-  border-top: 1px solid var(--hairline);
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
 }
 
 .overall-bar {
@@ -1004,7 +1017,7 @@ textarea {
   gap: 12px;
   padding: 14px 18px;
   border: 1px solid var(--hairline);
-  background: #f9fafb;
+  background: var(--paper);
   margin-bottom: 18px;
 }
 
@@ -1181,7 +1194,7 @@ textarea {
   justify-content: center;
   height: 52px;
   padding: 0 32px;
-  background: #ffffff;
+  background: var(--paper);
   color: var(--ink);
   border: 0;
   border-radius: 0;
@@ -1241,6 +1254,11 @@ textarea {
   .nav-brand-box {
     height: 46px;
     padding: 3px 3px 3px 12px;
+  }
+
+  .brand-icon {
+    width: 28px;
+    height: 28px;
   }
 
   .brand-name {
