@@ -26,7 +26,7 @@ VALID_VERDICTS = {
 
 # Load .env from project root or backend/ without ever printing the key
 BASE_DIR = Path(__file__).resolve().parent
-FRONTEND_DIR = BASE_DIR.parent / "frontend"
+FRONTEND_DIR = BASE_DIR.parent / "public"
 load_dotenv(BASE_DIR.parent / ".env")
 load_dotenv(BASE_DIR / ".env")
 
