@@ -46,7 +46,7 @@ Rules:
    - UNVERIFIED: Evidence is missing, too thin, or conflicting. Never guess; use UNVERIFIED when unsure.
 5. Write a 2-3 sentence plain-English explanation for each claim.
 6. Also choose an overall_verdict from the same 4 values summarizing the claims overall.
-7. Reply with ONLY valid JSON (no markdown, no extra commentary) in this exact shape:
+7. After web search finishes, write your final answer as plain text containing ONLY a single raw JSON object (never call a tool named "json", no markdown fences, no extra commentary) in this exact shape:
 {
   "claims": [
     {
@@ -269,6 +269,11 @@ def _is_rate_limit_error(status_code: int | None, message: str) -> bool:
     return "429" in msg or "rate limit" in msg or "rate_limit" in msg or "quota" in msg
 
 
+def _is_tool_validation_error(message: str) -> bool:
+    msg = message.lower()
+    return "tool call validation failed" in msg or "tool_use_failed" in msg or "not in request.tools" in msg
+
+
 class GroqAPIError(Exception):
     """Error returned by Groq with optional HTTP status code."""
 
@@ -290,7 +295,7 @@ def _call_groq_with_search(api_key: str, user_text: str) -> tuple[dict, str]:
             {"role": "system", "content": SYSTEM_PROMPT},
             {
                 "role": "user",
-                "content": f"Fact-check the following text using web search and respond with JSON only:\n\n{user_text}",
+                "content": f"Fact-check the following text using web search, then write the final verdict as a plain-text JSON object:\n\n{user_text}",
             },
         ],
         "temperature": 0.1,
@@ -360,16 +365,20 @@ def verify():
     last_response_data = None
     last_raw_text = ""
 
-    # Try once, and retry once on transient connection error or invalid JSON
-    for attempt in range(2):
+    # Try once, and retry on transient connection error, tool-call validation hiccup, or invalid JSON
+    max_attempts = 3
+    for attempt in range(max_attempts):
         try:
             last_response_data, last_raw_text = _call_groq_with_search(api_key, text)
         except GroqAPIError as exc:
             if _is_rate_limit_error(exc.status_code, str(exc)):
                 return jsonify({"error": "Too many requests. Please wait a minute and try again."}), 429
+            if _is_tool_validation_error(str(exc)) and attempt < max_attempts - 1:
+                time.sleep(0.4)
+                continue
             return jsonify({"error": f"AI service error: {exc}"}), 502
         except requests.RequestException as exc:
-            if attempt == 0:
+            if attempt < max_attempts - 1:
                 time.sleep(0.5)
                 continue
             return jsonify({"error": f"Unable to reach Groq verification service: {exc}"}), 502
