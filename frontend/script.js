@@ -852,7 +852,10 @@
   const charCountEl = document.getElementById("char-count");
   const verifyBtn = document.getElementById("verify-btn");
   const errorBox = document.getElementById("error-box");
-  const loadingBox = document.getElementById("loading-box");
+  const fclLoader = document.getElementById("fcl-loader");
+  const fclTrackFill = document.getElementById("fcl-track-fill");
+  const fclRetry = document.getElementById("fcl-retry");
+  const fclRows = fclLoader ? Array.from(fclLoader.querySelectorAll(".fcl-row")) : [];
   const resultsSection = document.getElementById("results-section");
   const overallBadge = document.getElementById("overall-badge");
   const claimsContainer = document.getElementById("claims-container");
@@ -878,12 +881,175 @@
     errorBox.classList.add("hidden");
   }
 
-  function setLoading(isLoading) {
+  const FCL_STEP_LABELS = [
+    "Reading claim",
+    "Searching sources",
+    "Cross-checking",
+    "Writing verdict",
+  ];
+
+  const FCL_ICONS = {
+    pending:
+      '<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-width="1.6"/></svg>',
+    active:
+      '<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.25" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.8"/><path d="M10 2.75A7.25 7.25 0 0 1 17.25 10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    done:
+      '<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.75" fill="currentColor"/><path d="M6.7 10.2l2.1 2.2 4.6-4.7" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    error:
+      '<svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.75" fill="currentColor"/><path d="M7.2 7.2l5.6 5.6M12.8 7.2l-5.6 5.6" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  };
+
+  let isSubmitting = false;
+  let activeRunId = 0;
+  let fclCurrentStep = 0;
+  let fclTimers = [];
+
+  function clearFclTimers() {
+    fclTimers.forEach((id) => clearTimeout(id));
+    fclTimers = [];
+  }
+
+  function scheduleFcl(fn, ms) {
+    const id = setTimeout(() => {
+      fclTimers = fclTimers.filter((t) => t !== id);
+      fn();
+    }, ms);
+    fclTimers.push(id);
+    return id;
+  }
+
+  function setButtonLoading(loading) {
+    isSubmitting = loading;
     if (verifyBtn) {
-      verifyBtn.disabled = isLoading;
-      verifyBtn.textContent = isLoading ? "Verifying..." : "Verify Claim";
+      verifyBtn.disabled = loading;
+      verifyBtn.textContent = loading ? "Verifying..." : "Verify Claim";
     }
-    if (loadingBox) loadingBox.classList.toggle("hidden", !isLoading);
+  }
+
+  function setFclRowState(index, state, customLabel) {
+    const row = fclRows[index];
+    if (!row) return;
+    row.setAttribute("data-state", state);
+    const iconEl = row.querySelector(".fcl-icon");
+    const labelEl = row.querySelector(".fcl-label");
+    if (iconEl) iconEl.innerHTML = FCL_ICONS[state] || FCL_ICONS.pending;
+    if (labelEl) {
+      labelEl.textContent =
+        typeof customLabel === "string" ? customLabel : FCL_STEP_LABELS[index] || "";
+    }
+  }
+
+  function updateFclTrack(completedCount) {
+    if (!fclTrackFill) return;
+    const ratio = Math.max(0, Math.min(1, completedCount / FCL_STEP_LABELS.length));
+    fclTrackFill.style.transform = `scaleY(${ratio})`;
+  }
+
+  function hideFclLoader() {
+    clearFclTimers();
+    if (!fclLoader) return;
+    fclLoader.classList.remove("is-shown", "is-fading-out");
+    fclLoader.classList.add("hidden");
+    if (fclRetry) fclRetry.classList.add("hidden");
+  }
+
+  function startFclLoader(runId) {
+    clearFclTimers();
+    fclCurrentStep = 0;
+    if (!fclLoader) return;
+
+    fclRows.forEach((_, idx) => setFclRowState(idx, idx === 0 ? "active" : "pending"));
+    updateFclTrack(0);
+    if (fclRetry) fclRetry.classList.add("hidden");
+
+    fclLoader.classList.remove("hidden", "is-fading-out", "is-shown");
+    void fclLoader.offsetWidth;
+    fclLoader.classList.add("is-shown");
+
+    function advanceNext() {
+      if (runId !== activeRunId) return;
+      if (fclCurrentStep >= FCL_STEP_LABELS.length - 1) return; // Last step stays active until API responds
+
+      setFclRowState(fclCurrentStep, "done");
+      fclCurrentStep += 1;
+      setFclRowState(fclCurrentStep, "active");
+      updateFclTrack(fclCurrentStep);
+
+      if (fclCurrentStep < FCL_STEP_LABELS.length - 1) {
+        const delay = 1200 + Math.random() * 600;
+        scheduleFcl(advanceNext, delay);
+      }
+    }
+
+    const firstDelay = 1200 + Math.random() * 600;
+    scheduleFcl(advanceNext, firstDelay);
+  }
+
+  function completeFclLoader(runId, onComplete) {
+    clearFclTimers();
+    if (!fclLoader || runId !== activeRunId) {
+      if (runId === activeRunId && onComplete) onComplete();
+      return;
+    }
+
+    const stepDelay = REDUCED_MOTION ? 0 : 150;
+    const holdMs = REDUCED_MOTION ? 0 : 400;
+    const fadeMs = REDUCED_MOTION ? 0 : 220;
+
+    function finishAll() {
+      if (runId !== activeRunId) return;
+      updateFclTrack(FCL_STEP_LABELS.length);
+
+      scheduleFcl(() => {
+        if (runId !== activeRunId) return;
+        fclLoader.classList.add("is-fading-out");
+        scheduleFcl(() => {
+          if (runId !== activeRunId) return;
+          hideFclLoader();
+          if (onComplete) onComplete();
+        }, fadeMs);
+      }, holdMs);
+    }
+
+    function fastForward() {
+      if (runId !== activeRunId) return;
+      setFclRowState(fclCurrentStep, "done");
+      updateFclTrack(fclCurrentStep + 1);
+
+      if (fclCurrentStep < FCL_STEP_LABELS.length - 1) {
+        fclCurrentStep += 1;
+        setFclRowState(fclCurrentStep, "active");
+        scheduleFcl(fastForward, stepDelay);
+      } else {
+        finishAll();
+      }
+    }
+
+    fastForward();
+  }
+
+  function failFclLoader(runId, errorMessage) {
+    clearFclTimers();
+    if (runId !== activeRunId) return;
+    setFclRowState(fclCurrentStep, "error", "Something went wrong");
+    if (fclRetry) fclRetry.classList.remove("hidden");
+    showError(errorMessage);
+    setButtonLoading(false);
+  }
+
+  function hideResults() {
+    if (!resultsSection) return;
+    resultsSection.classList.remove("is-visible");
+    resultsSection.classList.add("hidden");
+  }
+
+  function showResults() {
+    if (!resultsSection) return;
+    resultsSection.classList.remove("hidden");
+    void resultsSection.offsetWidth;
+    requestAnimationFrame(() => {
+      resultsSection.classList.add("is-visible");
+    });
   }
 
   function applyBadge(el, verdict) {
@@ -970,28 +1136,33 @@
       claimsContainer.appendChild(card);
     });
 
-    resultsSection.classList.remove("hidden");
+    showResults();
   }
 
   async function handleVerify() {
+    if (isSubmitting) return;
     clearError();
 
     const text = claimInput.value.trim();
     if (!text) {
-      resultsSection.classList.add("hidden");
+      hideFclLoader();
+      hideResults();
       showError("Please paste a claim or short article before clicking Verify.");
       claimInput.focus();
       return;
     }
 
     if (text.length > MAX_CHARS) {
-      resultsSection.classList.add("hidden");
+      hideFclLoader();
+      hideResults();
       showError(`Your input is ${text.length} characters. Maximum allowed is ${MAX_CHARS} characters.`);
       return;
     }
 
-    resultsSection.classList.add("hidden");
-    setLoading(true);
+    const runId = ++activeRunId;
+    hideResults();
+    setButtonLoading(true);
+    startFclLoader(runId);
 
     try {
       const response = await fetch(`${API_URL}/api/verify`, {
@@ -1002,30 +1173,40 @@
 
       const data = await response.json().catch(() => ({}));
 
+      if (runId !== activeRunId) return;
+
       if (!response.ok) {
-        showError(data.error || `Request failed with status ${response.status}.`);
+        failFclLoader(runId, data.error || `Request failed with status ${response.status}.`);
         return;
       }
 
-      renderResults(data);
+      completeFclLoader(runId, () => {
+        if (runId !== activeRunId) return;
+        setButtonLoading(false);
+        renderResults(data);
+      });
     } catch (err) {
+      if (runId !== activeRunId) return;
       const target = API_URL || window.location.origin;
-      showError(
+      failFclLoader(
+        runId,
         `Could not connect to the Factora backend at ${target}. Make sure backend/app.py is running.`
       );
-    } finally {
-      setLoading(false);
     }
   }
 
   if (claimInput) claimInput.addEventListener("input", updateCharCount);
   if (verifyBtn) verifyBtn.addEventListener("click", handleVerify);
+  if (fclRetry) fclRetry.addEventListener("click", handleVerify);
+
+  window.addEventListener("beforeunload", clearFclTimers);
 
   exampleButtons.forEach((button) => {
     button.addEventListener("click", () => {
       claimInput.value = button.dataset.example || "";
       updateCharCount();
       clearError();
+      if (!isSubmitting) hideFclLoader();
       claimInput.focus();
     });
   });
@@ -1037,4 +1218,487 @@
   }
 
   updateCharCount();
+
+  /* =========================================================
+     6. INTERACTIVE 3D LOGO VIEWER
+     ========================================================= */
+  const lvTrigger = document.getElementById("logo-viewer-trigger");
+  const lvTriggerImg = document.getElementById("logo-trigger-img");
+  const lvOverlay = document.getElementById("lv-overlay");
+  const lvClose = document.getElementById("lv-close");
+  const lvStage = document.getElementById("lv-stage");
+  const lvFlip = document.getElementById("lv-flip");
+  const lvFloat = document.getElementById("lv-float");
+  const lvRotator = document.getElementById("lv-rotator");
+
+  // Preload big 1024x1024 transparent cube image to avoid first-click flash
+  const lvPreload = new Image();
+  lvPreload.src = "factora-cube.png";
+
+  if (lvTrigger && lvOverlay && lvClose && lvStage && lvFlip && lvFloat && lvRotator) {
+    let isOpen = false;
+    let isTransitioning = false;
+    let isDragging = false;
+    let activePointerId = null;
+    let rafId = null;
+    let openTimer = null;
+    let closeTimer = null;
+    let fadeTimer = null;
+    let lastFrameTime = 0;
+
+    let rotX = 0;
+    let rotY = 0;
+    let velX = 0;
+    let velY = 0;
+    let lastX = 0;
+    let lastY = 0;
+
+    const IDLE_SPIN_Y = 0.4; // ~0.4deg per 60fps frame
+
+    function applyRotation() {
+      lvRotator.style.transform = `rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+    }
+
+    function getFlipTransform() {
+      const sourceEl = lvTriggerImg || lvTrigger;
+      const logoRect = sourceEl.getBoundingClientRect();
+      const stageRect = lvStage.getBoundingClientRect();
+      const dx = logoRect.left + logoRect.width / 2 - (stageRect.left + stageRect.width / 2);
+      const dy = logoRect.top + logoRect.height / 2 - (stageRect.top + stageRect.height / 2);
+      const scale = Math.max(0.05, logoRect.width / Math.max(1, stageRect.width));
+      return `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+    }
+
+    function stopLoop() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function tick(now) {
+      if (!isOpen) {
+        rafId = null;
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+
+      const dt = lastFrameTime ? Math.min(2.5, (now - lastFrameTime) / 16.6667) : 1;
+      lastFrameTime = now;
+
+      if (!isDragging) {
+        rotY += velY * dt;
+        rotX = Math.max(-80, Math.min(80, rotX + velX * dt));
+
+        // Decay vertical momentum and gently level tilt back to 0
+        velX *= Math.pow(0.92, dt);
+        if (Math.abs(velX) < 0.01) velX = 0;
+
+        if (REDUCED_MOTION) {
+          velY *= Math.pow(0.92, dt);
+          if (Math.abs(velY) < 0.01) velY = 0;
+        } else {
+          // Decay horizontal momentum smoothly into the slow idle Y spin
+          velY += (IDLE_SPIN_Y - velY) * (1 - Math.pow(0.94, dt));
+          // Gently level X tilt when vertical drag momentum has settled
+          if (Math.abs(velX) < 0.35) {
+            rotX *= Math.pow(0.95, dt);
+            if (Math.abs(rotX) < 0.05) rotX = 0;
+          }
+        }
+
+        applyRotation();
+      }
+    }
+
+    function startLoop() {
+      stopLoop();
+      lastFrameTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function openViewer() {
+      if (isOpen || isTransitioning) return;
+      isOpen = true;
+      isTransitioning = true;
+
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+      clearTimeout(fadeTimer);
+
+      rotX = 0;
+      rotY = 0;
+      velX = 0;
+      velY = REDUCED_MOTION ? 0 : IDLE_SPIN_Y;
+      isDragging = false;
+      activePointerId = null;
+      lvStage.classList.remove("is-dragging");
+      lvFloat.classList.remove("is-floating");
+      applyRotation();
+
+      lvOverlay.hidden = false;
+      lvOverlay.setAttribute("aria-hidden", "false");
+
+      // Set starting FLIP transform at the exact navbar logo position
+      lvFlip.style.transition = "none";
+      lvFlip.style.transform = getFlipTransform();
+      void lvFlip.offsetWidth; // force reflow
+
+      requestAnimationFrame(() => {
+        lvOverlay.classList.add("is-visible");
+        lvFlip.style.transition = REDUCED_MOTION
+          ? "none"
+          : "transform 0.6s cubic-bezier(0.2, 1.2, 0.3, 1)";
+        lvFlip.style.transform = "translate3d(0, 0, 0) scale(1)";
+
+        const settleMs = REDUCED_MOTION ? 0 : 600;
+        openTimer = setTimeout(() => {
+          isTransitioning = false;
+          if (!isOpen) return;
+          if (!REDUCED_MOTION) {
+            lvFloat.classList.add("is-floating");
+          }
+          startLoop();
+        }, settleMs);
+      });
+
+      lvClose.focus({ preventScroll: true });
+    }
+
+    function closeViewer() {
+      if (!isOpen) return;
+      isOpen = false;
+      isTransitioning = true;
+      isDragging = false;
+      activePointerId = null;
+      lvStage.classList.remove("is-dragging");
+
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+      clearTimeout(fadeTimer);
+      stopLoop();
+      lvFloat.classList.remove("is-floating");
+
+      if (REDUCED_MOTION) {
+        lvOverlay.classList.remove("is-visible");
+        lvOverlay.hidden = true;
+        lvOverlay.setAttribute("aria-hidden", "true");
+        isTransitioning = false;
+        lvTrigger.focus({ preventScroll: true });
+        return;
+      }
+
+      // Shrink cube back to the navbar logo first, then fade out overlay
+      lvFlip.style.transition = "transform 0.38s cubic-bezier(0.4, 0, 0.2, 1)";
+      lvFlip.style.transform = getFlipTransform();
+
+      fadeTimer = setTimeout(() => {
+        lvOverlay.classList.remove("is-visible");
+      }, 220);
+
+      closeTimer = setTimeout(() => {
+        lvOverlay.hidden = true;
+        lvOverlay.setAttribute("aria-hidden", "true");
+        lvFlip.style.transition = "none";
+        lvFlip.style.transform = "translate3d(0, 0, 0) scale(1)";
+        isTransitioning = false;
+        lvTrigger.focus({ preventScroll: true });
+      }, 500);
+    }
+
+    lvTrigger.addEventListener("click", openViewer);
+    lvClose.addEventListener("click", closeViewer);
+
+    lvOverlay.addEventListener("click", (e) => {
+      if (e.target === lvOverlay) {
+        closeViewer();
+      }
+    });
+
+    // Pointer Events for mouse & touch drag rotation
+    lvStage.addEventListener("pointerdown", (e) => {
+      if (!isOpen) return;
+      isDragging = true;
+      activePointerId = e.pointerId;
+      lvStage.classList.add("is-dragging");
+      try {
+        lvStage.setPointerCapture(e.pointerId);
+      } catch (_) {}
+      lastX = e.clientX;
+      lastY = e.clientY;
+      velX = 0;
+      velY = 0;
+      if (rafId === null) startLoop();
+    });
+
+    lvStage.addEventListener("pointermove", (e) => {
+      if (!isDragging || e.pointerId !== activePointerId) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+
+      const deltaY = dx * 0.45;
+      const deltaX = -dy * 0.45;
+      rotY += deltaY;
+      rotX = Math.max(-80, Math.min(80, rotX + deltaX));
+      velY = deltaY;
+      velX = deltaX;
+      applyRotation();
+    });
+
+    function endDrag(e) {
+      if (!isDragging || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+      isDragging = false;
+      activePointerId = null;
+      lvStage.classList.remove("is-dragging");
+      try {
+        if (e.pointerId !== undefined && lvStage.hasPointerCapture(e.pointerId)) {
+          lvStage.releasePointerCapture(e.pointerId);
+        }
+      } catch (_) {}
+    }
+
+    lvStage.addEventListener("pointerup", endDrag);
+    lvStage.addEventListener("pointercancel", endDrag);
+
+    // Keyboard: Esc to close, Tab focus trap inside dialog
+    document.addEventListener("keydown", (e) => {
+      if (!isOpen) return;
+
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeViewer();
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const focusables = [lvClose, lvStage];
+        const idx = focusables.indexOf(document.activeElement);
+        e.preventDefault();
+        if (e.shiftKey) {
+          const prev = idx <= 0 ? focusables.length - 1 : idx - 1;
+          focusables[prev].focus();
+        } else {
+          const next = idx === -1 || idx >= focusables.length - 1 ? 0 : idx + 1;
+          focusables[next].focus();
+        }
+      }
+    });
+  }
+
+  /* =========================================================
+     7. FOOTER DETAILS PANEL & TYPEWRITER EFFECT
+     ========================================================= */
+  const dpTrigger = document.getElementById("dp-trigger");
+  const dpPanel = document.getElementById("dp-panel");
+  const dpClose = document.getElementById("dp-close");
+  const dpLine1 = document.getElementById("dp-line-1");
+  const dpLine2 = document.getElementById("dp-line-2");
+
+  if (dpTrigger && dpPanel && dpClose && dpLine1 && dpLine2) {
+    const LINE_1 =
+      "This website was developed in 2026 by a small group of six first-year Cybersecurity Engineering students at Amal Jyothi College of Engineering.";
+    const LINE_2_PREFIX = "Developed by ";
+    const LINE_2_NAMES = "Jithu, Joe, Jobin, Joel, Jacob, and Jessen.";
+    const CHAR_MS = 28;
+
+    let dpOpen = false;
+    let startDelayTimer = null;
+    let typeInterval = null;
+    let hideTimer = null;
+
+    function clearDpTimers() {
+      if (startDelayTimer !== null) {
+        clearTimeout(startDelayTimer);
+        startDelayTimer = null;
+      }
+      if (typeInterval !== null) {
+        clearInterval(typeInterval);
+        typeInterval = null;
+      }
+      if (hideTimer !== null) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
+    }
+
+    function renderFullText() {
+      dpLine1.textContent = LINE_1;
+      dpLine2.textContent = LINE_2_PREFIX;
+      const strong = document.createElement("strong");
+      strong.className = "dp-names";
+      strong.textContent = LINE_2_NAMES;
+      dpLine2.appendChild(strong);
+    }
+
+    function positionPanel() {
+      const btnRect = dpTrigger.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 12;
+
+      const pw = dpPanel.offsetWidth || Math.min(vw * 0.9, 560);
+      const ph = dpPanel.offsetHeight || 160;
+
+      const btnCenterX = btnRect.left + btnRect.width / 2;
+      let left = btnCenterX - pw / 2;
+      left = Math.max(margin, Math.min(left, vw - pw - margin));
+
+      let bottom = vh - btnRect.top + 14;
+      const maxBottom = Math.max(margin, vh - ph - margin);
+      bottom = Math.max(margin, Math.min(bottom, maxBottom));
+
+      const originX = Math.max(16, Math.min(pw - 16, btnCenterX - left));
+
+      dpPanel.style.left = `${left.toFixed(1)}px`;
+      dpPanel.style.bottom = `${bottom.toFixed(1)}px`;
+      dpPanel.style.transformOrigin = `${originX.toFixed(1)}px 100%`;
+    }
+
+    function startTypewriter() {
+      clearDpTimers();
+      dpLine1.textContent = "";
+      dpLine2.textContent = "";
+
+      const cursor = document.createElement("span");
+      cursor.className = "dp-cursor";
+      cursor.setAttribute("aria-hidden", "true");
+
+      const line1Text = document.createTextNode("");
+      dpLine1.appendChild(line1Text);
+      dpLine1.appendChild(cursor);
+
+      let line2PrefixNode = null;
+      let line2Strong = null;
+      let line2NamesNode = null;
+
+      const total1 = LINE_1.length;
+      const total2Prefix = LINE_2_PREFIX.length;
+      const total2Names = LINE_2_NAMES.length;
+      const totalChars = total1 + total2Prefix + total2Names;
+      let i = 0;
+
+      typeInterval = setInterval(() => {
+        if (!dpOpen) {
+          clearDpTimers();
+          return;
+        }
+        i += 1;
+        if (i <= total1) {
+          line1Text.nodeValue = LINE_1.slice(0, i);
+        } else if (i <= total1 + total2Prefix) {
+          if (!line2PrefixNode) {
+            line2PrefixNode = document.createTextNode("");
+            dpLine2.appendChild(line2PrefixNode);
+            dpLine2.appendChild(cursor);
+          }
+          line2PrefixNode.nodeValue = LINE_2_PREFIX.slice(0, i - total1);
+        } else if (i <= totalChars) {
+          if (!line2Strong) {
+            line2Strong = document.createElement("strong");
+            line2Strong.className = "dp-names";
+            line2NamesNode = document.createTextNode("");
+            line2Strong.appendChild(line2NamesNode);
+            dpLine2.insertBefore(line2Strong, cursor);
+          }
+          line2NamesNode.nodeValue = LINE_2_NAMES.slice(0, i - total1 - total2Prefix);
+        }
+
+        if (i >= totalChars) {
+          clearInterval(typeInterval);
+          typeInterval = null;
+          if (cursor.parentNode) cursor.parentNode.removeChild(cursor);
+        }
+      }, CHAR_MS);
+    }
+
+    function openDetails() {
+      clearDpTimers();
+      dpOpen = true;
+      dpTrigger.setAttribute("aria-expanded", "true");
+
+      if (REDUCED_MOTION) {
+        renderFullText();
+      } else {
+        dpLine1.textContent = "";
+        dpLine2.textContent = "";
+      }
+
+      dpPanel.hidden = false;
+      positionPanel();
+      void dpPanel.offsetWidth; // force reflow so transition runs cleanly
+
+      requestAnimationFrame(() => {
+        dpPanel.classList.add("is-open");
+      });
+
+      if (!REDUCED_MOTION) {
+        startDelayTimer = setTimeout(() => {
+          startDelayTimer = null;
+          if (dpOpen) startTypewriter();
+        }, 420);
+      }
+    }
+
+    function closeDetails(returnFocus) {
+      if (!dpOpen && dpPanel.hidden) return;
+      dpOpen = false;
+      clearDpTimers();
+      dpTrigger.setAttribute("aria-expanded", "false");
+      dpPanel.classList.remove("is-open");
+
+      const closeMs = REDUCED_MOTION ? 180 : 420;
+      hideTimer = setTimeout(() => {
+        hideTimer = null;
+        if (!dpOpen) {
+          dpPanel.hidden = true;
+        }
+      }, closeMs);
+
+      if (returnFocus) {
+        dpTrigger.focus({ preventScroll: true });
+      }
+    }
+
+    dpTrigger.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (dpOpen) {
+        closeDetails(true);
+      } else {
+        openDetails();
+      }
+    });
+
+    dpClose.addEventListener("click", () => {
+      closeDetails(true);
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!dpOpen) return;
+      if (!dpPanel.contains(e.target) && !dpTrigger.contains(e.target)) {
+        closeDetails(false);
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!dpOpen) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeDetails(true);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      if (dpOpen) positionPanel();
+    });
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (dpOpen) positionPanel();
+      },
+      { passive: true }
+    );
+  }
 })();

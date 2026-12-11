@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FACTORA — Evidence-First AI Fact Checker</title>
-  <link rel="icon" type="image/png" href="factora-icon.png" />
-  <link rel="apple-touch-icon" href="factora-icon.png" />
+  <link rel="icon" type="image/png" href="factora-cube-small.png" />
+  <link rel="apple-touch-icon" href="factora-cube-small.png" />
+  <link rel="preload" as="image" href="factora-cube.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,300..500;1,6..72,300..500&family=Special+Elite&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="style.css" />
@@ -22,10 +23,20 @@
 
       <header class="hero-nav">
         <div class="nav-brand-box">
-          <a href="#top" class="brand-link" aria-label="FACTORA home">
-            <img src="factora-icon.png" alt="FACTORA icon" class="brand-icon" />
+          <button
+            type="button"
+            id="logo-viewer-trigger"
+            class="brand-link lv-trigger"
+            aria-label="Open Factora logo viewer"
+          >
+            <img
+              src="factora-cube-small.png"
+              alt=""
+              class="brand-icon"
+              id="logo-trigger-img"
+            />
             <span class="brand-name">FACTORA</span>
-          </a>
+          </button>
           <button
             type="button"
             class="menu-btn"
@@ -365,9 +376,37 @@
 
           <div id="error-box" class="error-box hidden" role="alert"></div>
 
-          <div id="loading-box" class="loading-box hidden" aria-live="polite">
-            <div class="spinner" aria-hidden="true"></div>
-            <span>Extracting claims and checking live web search sources...</span>
+          <!-- Live Fact-Check Steps Loader -->
+          <div
+            id="fcl-loader"
+            class="fcl-card hidden"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="fcl-list">
+              <div class="fcl-track" aria-hidden="true">
+                <div class="fcl-track-fill" id="fcl-track-fill"></div>
+              </div>
+              <div class="fcl-row" data-step="0" data-state="pending">
+                <span class="fcl-icon" aria-hidden="true"></span>
+                <span class="fcl-label">Reading claim</span>
+              </div>
+              <div class="fcl-row" data-step="1" data-state="pending">
+                <span class="fcl-icon" aria-hidden="true"></span>
+                <span class="fcl-label">Searching sources</span>
+              </div>
+              <div class="fcl-row" data-step="2" data-state="pending">
+                <span class="fcl-icon" aria-hidden="true"></span>
+                <span class="fcl-label">Cross-checking</span>
+              </div>
+              <div class="fcl-row" data-step="3" data-state="pending">
+                <span class="fcl-icon" aria-hidden="true"></span>
+                <span class="fcl-label">Writing verdict</span>
+              </div>
+            </div>
+            <button type="button" id="fcl-retry" class="fcl-retry hidden">
+              Try again
+            </button>
           </div>
 
           <div id="results-section" class="results-section hidden">
@@ -407,9 +446,85 @@
         <span aria-hidden="true">&middot;</span>
         <a href="#demo">Live Demo</a>
         <span aria-hidden="true">&middot;</span>
-        <a href="/api/health" target="_blank" rel="noopener noreferrer">Status</a>
+        <button
+          type="button"
+          id="dp-trigger"
+          class="dp-trigger"
+          aria-expanded="false"
+          aria-controls="dp-panel"
+        >
+          Details
+        </button>
       </nav>
     </footer>
+  </div>
+
+  <!-- Footer Details Glassmorphism Panel -->
+  <div
+    id="dp-panel"
+    class="dp-panel"
+    role="dialog"
+    aria-label="About this website"
+    hidden
+  >
+    <button
+      type="button"
+      id="dp-close"
+      class="dp-close"
+      aria-label="Close details panel"
+    >
+      <span aria-hidden="true">&times;</span>
+    </button>
+    <div class="dp-body">
+      <p class="dp-line" id="dp-line-1"></p>
+      <p class="dp-line dp-line-credits" id="dp-line-2"></p>
+    </div>
+  </div>
+
+  <!-- Interactive 3D Logo Viewer Overlay -->
+  <div
+    id="lv-overlay"
+    class="lv-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Factora interactive 3D logo"
+    aria-hidden="true"
+    hidden
+  >
+    <button
+      type="button"
+      id="lv-close"
+      class="lv-close"
+      aria-label="Close logo viewer"
+    >
+      <span aria-hidden="true">&times;</span>
+    </button>
+
+    <div class="lv-stage" id="lv-stage" tabindex="0" aria-label="Draggable 3D Factora cube">
+      <div class="lv-flip" id="lv-flip">
+        <div class="lv-float" id="lv-float">
+          <div class="lv-scene">
+            <div class="lv-rotator" id="lv-rotator">
+              <img
+                src="factora-cube.png"
+                alt="Factora 3D glass cube"
+                class="lv-face lv-face-front"
+                draggable="false"
+              />
+              <img
+                src="factora-cube.png"
+                alt=""
+                aria-hidden="true"
+                class="lv-face lv-face-back"
+                draggable="false"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lv-hint" aria-hidden="true">Drag to rotate &middot; Esc to close</div>
   </div>
 
   <script src="script.js"></script>
