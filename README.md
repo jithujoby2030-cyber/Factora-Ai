@@ -40,14 +40,27 @@ pip install -r backend\requirements.txt
 
 *(If PowerShell blocks `Activate.ps1`, you can skip activation and call `.\venv\Scripts\python.exe` and `.\venv\Scripts\pip.exe` directly.)*
 
-### 2. Add your Groq API key
-1. Copy `backend\.env.example` to `.env` in the project root (or `backend\.env`).
-2. Replace `your_groq_key_here` with your real Groq Console API key (`https://console.groq.com/keys`):
+### 2. Add your API keys (Groq, OpenRouter, and/or Gemini)
+1. Create `.env` in the project root (or `backend\.env`) and add **one or more** API keys. Factora automatically rotates across models and fails over to the next provider when a model hits its rate/token limit:
    ```env
+   # Groq (rotates groq/compound-mini -> groq/compound -> openai/gpt-oss-120b -> openai/gpt-oss-20b)
    GROQ_API_KEY=gsk_your_actual_groq_key
-   GROQ_MODEL=groq/compound
+   # Optional: comma-separated backup keys or custom model order
+   # GROQ_API_KEYS=gsk_key1,gsk_key2
+   # GROQ_MODELS=groq/compound-mini,groq/compound,openai/gpt-oss-120b,openai/gpt-oss-20b
+
+   # OpenRouter (with built-in web search plugin)
+   OPENROUTER_API_KEY=sk-or-your_openrouter_key
+   # OPENROUTER_MODELS=openai/gpt-oss-20b:free,meta-llama/llama-3.3-70b-instruct:free,google/gemma-3-27b-it:free,openrouter/free
+
+   # Google Gemini (with built-in Google Search grounding)
+   GEMINI_API_KEY=AIza_your_gemini_key
+   # GEMINI_MODELS=gemini-2.5-flash,gemini-2.5-flash-lite,gemini-2.0-flash
+
+   # Optional provider priority order (default: groq,openrouter,gemini)
+   PROVIDER_ORDER=groq,openrouter,gemini
    ```
-3. **Never commit `.env`** or paste your key into code. `.gitignore` already excludes `.env`.
+2. **Never commit `.env`** or paste your keys into code. `.gitignore` already excludes `.env`. For Vercel, add these same variables in **Settings → Environment Variables**.
 
 ---
 
